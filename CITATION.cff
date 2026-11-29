@@ -2,9 +2,9 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "Accurate profiling of microbial communities for shotgun metagenomic sequencing with Meteor2"
 type: software
-version: 2.0.22
+version: 2.0.23
 doi: 10.1186/s40168-025-02249-w
-date-released: 2025-12-11
+date-released: 2026-11-29
 licence: GPL-3.0-or-later
 authors:
   - family-names: Ghozlane
