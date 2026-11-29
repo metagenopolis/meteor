@@ -1,142 +1,142 @@
 {
     "fc_1_3_gut": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805273/files/fc_1_3_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24531353/files/fc_1_3_gut.tar.xz",
             "filename": "fc_1_3_gut.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "1ec4a7ebc4b39b947675637f4af950c1"
+            "reference_date": "2026-11-25",
+            "md5": "ec1269118bbe95f5193997a86a0cfc6d"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805273/files/fc_1_3_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24531353/files/fc_1_3_gut_taxo.tar.xz",
             "filename": "fc_1_3_gut_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "2910e21e7a7d542cc46b38115cb9caef"
+            "reference_date": "2026-11-25",
+            "md5": "babe3bc7078df98bac87439471a174f0"
         }
     },
     "gg_13_6_caecal": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805380/files/gg_13_6_caecal.tar.xz",
+            "catalogue": "https://zenodo.org/records/24549862/files/gg_13_6_caecal.tar.xz",
             "filename": "gg_13_6_caecal.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "f5d28c27e5fa221124a583b194dc591d"
+            "reference_date": "2026-11-26",
+            "md5": "6dbb089ea2b27fce170a2a688db5a740"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805380/files/gg_13_6_caecal_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24549862/files/gg_13_6_caecal_taxo.tar.xz",
             "filename": "gg_13_6_caecal_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "b487046c7171eb8a8be337b35f1b18db"
+            "reference_date": "2026-11-26",
+            "md5": "a765efcdb2a8bddf8031d8611c56c60d"
         }
     },
     "clf_1_0_gut": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805191/files/clf_1_0_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24530390/files/clf_1_0_gut.tar.xz",
             "filename": "clf_1_0_gut.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "46a68b94246793fa551b8a880accaa46"
+            "reference_date": "2026-11-25",
+            "md5": "a2716469f173e0e2d5361d78661c8915"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805191/files/clf_1_0_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24530390/files/clf_1_0_gut_taxo.tar.xz",
             "filename": "clf_1_0_gut_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "e0a8ce7ef2fa6a2b5cabb830a939f643"
+            "reference_date": "2026-11-25",
+            "md5": "0ec5013e7dbf8af256640e4958846ef5"
         }
     },
     "hs_10_4_gut": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805411/files/hs_10_4_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24545260/files/hs_10_4_gut.tar.xz",
             "filename": "hs_10_4_gut.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "7650dfea59860f8013fb3d1d762ef790"
+            "reference_date": "2026-11-27",
+            "md5": "1f8c1a1bea5ccaac1a8c59fa623afe63"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805411/files/hs_10_4_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24545260/files/hs_10_4_gut_taxo.tar.xz",
             "filename": "hs_10_4_gut_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "20d0e2d7d9925fe1d64b73ceea64801c"
+            "reference_date": "2026-11-27",
+            "md5": "0cfe5b7d4973b7257cf6552b6bfa56ee"
         }
     },
     "hs_8_4_oral": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805609/files/hs_8_4_oral.tar.xz",
+            "catalogue": "https://zenodo.org/records/24547051/files/hs_8_4_oral.tar.xz",
             "filename": "hs_8_4_oral.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "15df470a447fccd997beaa6d2599ac52"
+            "reference_date": "2026-11-26",
+            "md5": "60846a85149c0c096cf621948232d5fc"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805609/files/hs_8_4_oral_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24547051/files/hs_8_4_oral_taxo.tar.xz",
             "filename": "hs_8_4_oral_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "58cf83d3509da287be2e69fa7f50361b"
+            "reference_date": "2026-11-26",
+            "md5": "e88d9b7428274221caf7123a94a63205"
         }
     },
     "hs_2_9_skin": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805430/files/hs_2_9_skin.tar.xz",
+            "catalogue": "https://zenodo.org/records/24532158/files/hs_2_9_skin.tar.xz",
             "filename": "hs_2_9_skin.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "2c677cd33e26def9bf9206acbc569dfb"
+            "reference_date": "2026-11-25",
+            "md5": "e9daf7a85f96cfa74b1462721e72c2ec"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805430/files/hs_2_9_skin_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24532158/files/hs_2_9_skin_taxo.tar.xz",
             "filename": "hs_2_9_skin_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "b782d54e158af7468e26b9fb3e41692d"
+            "reference_date": "2026-11-25",
+            "md5": "cb8224235366d4e6b351409f15a9fa53"
         }
     },
     "mm_5_0_gut": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805690/files/mm_5_0_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24534690/files/mm_5_0_gut.tar.xz",
             "filename": "mm_5_0_gut.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "a00621219496de859bd67fbb50ee4b9b"
+            "reference_date": "2026-11-25",
+            "md5": "df44fa7ffd3f7bbc57aae6ddf8449a99"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805690/files/mm_5_0_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24534690/files/mm_5_0_gut_taxo.tar.xz",
             "filename": "mm_5_0_gut_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "3fb372265b0c8108d581671fd37be485"
+            "reference_date": "2026-11-25",
+            "md5": "2e3a0701c8e7999c44846b7f8f075c2f"
         }
     },
     "oc_5_7_gut": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805735/files/oc_5_7_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24537477/files/oc_5_7_gut.tar.xz",
             "filename": "oc_5_7_gut.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "3f9b9b210d32fcf500208dd0491d25b2"
+            "reference_date": "2026-11-25",
+            "md5": "371a7330a24b7bc2baf5198769ccff6e"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805735/files/oc_5_7_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24537477/files/oc_5_7_gut_taxo.tar.xz",
             "filename": "oc_5_7_gut_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "85a3ad1aeca5387ed1c31592ecc51373"
+            "reference_date": "2026-11-25",
+            "md5": "09c8a4abc173f5e61c2db58dce2d231a"
         }
     },
     "rn_5_9_gut": {
         "file_info": {
-            "catalogue": "https://zenodo.org/records/17805846/files/rn_5_9_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24541289/files/rn_5_9_gut.tar.xz",
             "filename": "rn_5_9_gut.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "c701cfab3b191f5163eabad991150f89"
+            "reference_date": "2026-11-25",
+            "md5": "585be41c9face18e8c09d46edcaa64bc"
         },
         "taxonomy_info": {
-            "catalogue": "https://zenodo.org/records/17805846/files/rn_5_9_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24541289/files/rn_5_9_gut_taxo.tar.xz",
             "filename": "rn_5_9_gut_taxo.tar.xz",
-            "reference_date": "2025-12-03",
-            "md5": "6a8bcec08b41f727011fb79fd56af86f"
+            "reference_date": "2026-11-25",
+            "md5": "fbbb671c1cb582ec2c93c9a93e5a26cf"
         }
     },
     "ssc_9_3_gut": {
         "file_info": {
-            "complete": "https://zenodo.org/records/17805903/files/ssc_9_3_gut.tar.xz",
+            "catalogue": "https://zenodo.org/records/24543579/files/ssc_9_3_gut.tar.xz",
             "filename": "ssc_9_3_gut.tar.xz",
-            "reference_date": "2025-12-04",
-            "md5": "ba1914c240d7cba34aa0b5c29006cbe5"
+            "reference_date": "2026-11-25",
+            "md5": "bd1253fa73054b8ad4f96a5fdeb2bdfb"
         },
         "taxonomy_info": {
-            "taxo": "https://zenodo.org/records/17805903/files/ssc_9_3_gut_taxo.tar.xz",
+            "catalogue": "https://zenodo.org/records/24543579/files/ssc_9_3_gut_taxo.tar.xz",
             "filename": "ssc_9_3_gut_taxo.tar.xz",
-            "reference_date": "2025-12-04",
-            "md5": "4648a5252822b2f2351a9f4a9d521524"
+            "reference_date": "2026-11-25",
+            "md5": "88d4ce3224a87ce64e30edd94d531901"
         }
     },
     "mock": {
