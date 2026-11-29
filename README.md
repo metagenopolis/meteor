@@ -75,16 +75,16 @@ Ten catalogues are currently available:
 
 |  Microbial gene catalogue | \<name\> | Genes count (M) | Metagenomic Species Pan-genomes (MSPs) |Size (full) (GB) | Size (light) (GB)  | Description  |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
-|  *Canis lupus familiaris* | clf_1_0_gut  | 0.95  | 234 | 1.4 | 0.1 |[link](https://zenodo.org/records/16982647)
-|  *Felis catus* | fc_1_3_gut  | 1.3  | 344 | 2.0 | 0.2 |[link](https://zenodo.org/records/16982752)
-|  *Gallus gallus domesticus* | gg_13_6_caecal  | 13.6  | 2420 | 19.6 | 1.2 |[link](https://zenodo.org/records/16982807)
-| *Homo sapiens gut* |  hs_10_4_gut | 10.4  | 1990 | 12.6 | 0.7 |[link](https://zenodo.org/records/16982835)
-| *Homo sapiens oral*  |  hs_8_4_oral | 8.4  | 853 | 13.7 | 0.5 |[link](https://zenodo.org/records/16983006)
-| *Homo sapiens skin*  |  hs_2_9_skin | 2.9  | 392 | 3.9 | 0.2 |[link](https://zenodo.org/records/16982908)
-| *Mus musculus*  | mm_5_0_gut  | 5.0  | 1252 | 10.3 | 0.6 |[link](https://zenodo.org/records/16983064)
-| *Oryctolagus cuniculus* | oc_5_7_gut  | 5.7 | 1053 | 8.0 | 0.4 |[link](https://zenodo.org/records/16983124)
-| *Rattus norvegicus* | rn_5_9_gut  | 5.9 | 1627 | 7.0 | 0.6 |[link](https://zenodo.org/records/16983154)
-| *Sus domesticus* | ssc_9_3_gut  | 9.3  | 1523 | 11.3 | 0.7 |[link](https://zenodo.org/records/16983194)
+|  *Canis lupus familiaris* | clf_1_0_gut  | 0.95  | 234 | 1.4 | 0.1 |[link](https://zenodo.org/records/24530390)
+|  *Felis catus* | fc_1_3_gut  | 1.3  | 344 | 2.0 | 0.2 |[link](https://zenodo.org/records/24531353)
+|  *Gallus gallus domesticus* | gg_13_6_caecal  | 13.6  | 2420 | 19.4 | 1.4 |[link](https://zenodo.org/records/24549862)
+| *Homo sapiens gut* |  hs_10_4_gut | 10.4  | 1989 | 12.7 | 0.9 |[link](https://zenodo.org/records/24545260)
+| *Homo sapiens oral*  |  hs_8_4_oral | 8.4  | 852 | 13.9 | 0.7 |[link](https://zenodo.org/records/24547051)
+| *Homo sapiens skin*  |  hs_2_9_skin | 2.9  | 392 | 3.9 | 0.3 |[link](https://zenodo.org/records/24532158)
+| *Mus musculus*  | mm_5_0_gut  | 5.0  | 1252 | 7.5 | 0.7 |[link](https://zenodo.org/records/24534690)
+| *Oryctolagus cuniculus* | oc_5_7_gut  | 5.7 | 1053 | 8.1 | 0.5 |[link](https://zenodo.org/records/24537477)
+| *Rattus norvegicus* | rn_5_9_gut  | 5.9 | 1627 | 7.1 | 0.7 |[link](https://zenodo.org/records/24541289)
+| *Sus domesticus* | ssc_9_3_gut  | 9.3  | 1523 | 11.4 | 0.8 |[link](https://zenodo.org/records/24543579)
 
 These references can be downloaded with the following command:
 ```
@@ -256,7 +256,7 @@ Two samples are compared on an MSP when the sites informative (not N) in both co
 
 A tree directory computed in GTR by meteor 2.0.22 or earlier has wrong distances in its comparison tables (issue #133): `meteor tree` recomputes them when it runs again in that directory.
 
-The default model is TN93 (GTR with `--gtr`; GTR was the default up to meteor 2.0.23): when `meteor tree` runs again in a tree directory computed with the other model, it recomputes its trees and distances.
+The default model is TN93 (GTR with `--gtr`; GTR was the default up to meteor 2.0.22): when `meteor tree` runs again in a tree directory computed with the other model, it recomputes its trees and distances.
 
 The tree and the distance matrix are not modified.
 
