@@ -3,6 +3,17 @@ name: Publish meteor
 on:
   release:
     types: [published]
+  # publish again an existing release tag (e.g. after a failed conda or docker job):
+  # the jobs check out the tag, PyPI skips the files already uploaded
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. 2.0.23)"
+        required: true
+        type: string
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   meteortest:
@@ -27,11 +38,14 @@ jobs:
 
   docker:
     if: ${{ !github.event.release.prerelease }}
-    needs: conda
+    # the image installs the release from PyPI
+    needs: pypi
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
@@ -48,8 +62,10 @@ jobs:
           push: true
           platforms: linux/amd64
           provenance: false
+          build-args: |
+            METEOR_VERSION=${{ env.TAG }}
           tags: |
-            ${{ secrets.DOCKER_USER }}/meteor:${{  github.ref_name }}
+            ${{ secrets.DOCKER_USER }}/meteor:${{ env.TAG }}
             ${{ secrets.DOCKER_USER }}/meteor:latest
 
   conda:
@@ -57,6 +73,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: conda-incubator/setup-miniconda@v3
         with:
           auto-update-conda: true
@@ -64,16 +82,20 @@ jobs:
           channels: conda-forge,bioconda
       - name: Build and upload the conda package
         shell: bash -el {0}
+        # conda-build is installed in the activated environment, not in base:
+        # recent conda no longer finds `conda build` there, its own command does
         run: |
           conda config --set anaconda_upload yes
           conda install -y python=3.12 anaconda-client conda-build conda-verify
-          conda build --token ${{ secrets.ANACONDA_TOKEN }} --python 3.12 conda_recipe
+          conda-build --token ${{ secrets.ANACONDA_TOKEN }} --python 3.12 conda_recipe
 
   pypi:
     if: ${{ !github.event.release.prerelease }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - name: Install Python
         uses: actions/setup-python@v4
         with:
@@ -87,5 +109,4 @@ jobs:
           poetry config http-basic.pypi __token__ ${{ secrets.PYPI_TOKEN }}
           poetry build
           poetry publish --skip-existing
-
 
