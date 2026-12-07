@@ -17,7 +17,6 @@ import gzip
 import bz2
 import lzma
 import sys
-import bgzip
 from subprocess import check_call, run
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -26,6 +25,7 @@ from packaging.version import parse
 from textwrap import fill
 from meteor.session import Session, Component
 from typing import Iterator, Tuple, ClassVar
+from pysam.libcbgzf import BGZFile
 
 
 @dataclass
@@ -121,13 +121,12 @@ class ReferenceBuilder(Session):
             "wt", encoding="UTF-8"
         ) as output_annotation:
             output_annotation.write("gene_id\tgene_name\tgene_length\n")
-            with self.output_fasta_file.open("wb") as output_fasta:
-                with bgzip.BGZipWriter(output_fasta) as fh:
-                    for gene_id, (header, len_seq, seq) in enumerate(
-                        self.read_reference(), start=1
-                    ):
-                        output_annotation.write(f"{gene_id}\t{header}\t{len_seq}\n")
-                        fh.write(f">{gene_id}\n{seq}\n".encode("utf-8"))
+            with BGZFile(str(self.output_fasta_file), "wb") as fh:
+                for gene_id, (header, len_seq, seq) in enumerate(
+                    self.read_reference(), start=1
+                ):
+                    output_annotation.write(f"{gene_id}\t{header}\t{len_seq}\n")
+                    fh.write(f">{gene_id}\n{seq}\n".encode("utf-8"))
 
     def execute(self) -> None:
         """Build the database"""

@@ -16,7 +16,6 @@ import logging
 import sys
 import gzip
 import lzma
-import bgzip
 import pickle
 import shutil
 import pandas as pd
@@ -39,6 +38,7 @@ from pysam import (
     tabix_index,
     bcftools,
 )
+from pysam.libcbgzf import BGZFile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from multiprocessing import get_context
 from collections import defaultdict
@@ -195,10 +195,9 @@ def run_freebayes_chunk(
                 )
                 return None
             elif freebayes_process.returncode == 0:
-                # Compress output using bgzip
-                with vcf_chunk_file.open("wb") as raw:
-                    with bgzip.BGZipWriter(raw) as fh:
-                        fh.write(freebayes_output)
+                # Compress output using BGZF (htslib, through pysam)
+                with BGZFile(str(vcf_chunk_file), "wb") as fh:
+                    fh.write(freebayes_output)
                 bcftools.sort('-Oz', '-o', str(vcf_chunk_file.resolve()), '-T', str(tmp_dir), str(vcf_chunk_file.resolve()), catch_stdout=False)
                 tabix_index(str(vcf_chunk_file.resolve()), preset="vcf", force=True)
             else:
