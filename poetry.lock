@@ -28,17 +28,6 @@ files = [
 ]
 
 [[package]]
-name = "bgzip"
-version = "0.5.1"
-description = "Utilities working with blocked gzip streams."
-optional = false
-python-versions = "*"
-groups = ["main", "test"]
-files = [
-    {file = "bgzip-0.5.1.tar.gz", hash = "sha256:9f80cf018befe8f8f201fb571cf42f74e8d72f5bfdf897f4b451286d8abc955f"},
-]
-
-[[package]]
 name = "biom-format"
 version = "2.1.17"
 description = "Biological Observation Matrix (BIOM) format"
@@ -1699,4 +1688,4 @@ zstd = ["zstandard (>=0.18.0)"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.14"
-content-hash = "0796aadc8c14fd39d43dfa318f7007443991909eb010a4657509cdc5c72d5084"
+content-hash = "35913e7de8cf319c7f544f2510f8193029e4756bc332fd06b4470f16d88836d5"

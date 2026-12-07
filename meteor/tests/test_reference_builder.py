@@ -17,7 +17,9 @@ from ..session import Component
 from ..referencebuilder import ReferenceBuilder
 from pathlib import Path
 from hashlib import md5
+import gzip
 import pytest
+from pysam import FastaFile, faidx
 
 
 @pytest.fixture
@@ -62,7 +64,7 @@ def test_read_reference(builder_defec: ReferenceBuilder):
     (
         pytest.param(
             "be4ea162246d2f23ed8b33bdf9b209d8",
-            "55b4a418bd2814f14dd84b7217762b8b",
+            "2912b682a8e7554025cc5feadd641570",
             id="Accurate output",
         ),
     ),
@@ -73,8 +75,15 @@ def test_create_reference(
     builder.create_reference()
     with builder.output_annotation_file.open("rb") as output_annotation:
         assert md5(output_annotation.read()).hexdigest() == annotation_md5
-    with builder.output_fasta_file.open("rb") as output_fasta:
+    # md5 of the decompressed FASTA: the compressed bytes depend on the deflate
+    # implementation, not the content
+    with gzip.open(builder.output_fasta_file, "rb") as output_fasta:
         assert md5(output_fasta.read()).hexdigest() == fasta_md5
+    # BGZF: samtools faidx indexes it and fetches a gene (needs the .gzi)
+    faidx(str(builder.output_fasta_file))
+    with FastaFile(str(builder.output_fasta_file)) as fasta:
+        assert fasta.nreferences > 0
+        assert len(fasta.fetch(fasta.references[-1])) == fasta.lengths[-1]
 
 
 def test_execute(builder: ReferenceBuilder):
