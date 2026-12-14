@@ -92,3 +92,18 @@ def test_tree_catalogue_and_model(subcommands, tmp_path: Path) -> None:
         "resistance_summary", ["-i", str(tmp_path), "-o", str(tmp_path / "out"), "--gtr"]
     )
     assert args.gtr is True
+
+
+def test_workflow_catalogue(subcommands, tmp_path: Path) -> None:
+    """meteor workflow: -r (catalogue directory) or --download (catalogue name)"""
+    workflow = subcommands["workflow"]
+    base = ["-i", str(tmp_path), "-o", str(tmp_path / "out")]
+    args, unknown = workflow.parse_known_args(base + ["--download", "hs_10_4_gut"])
+    assert not unknown
+    assert args.catalogue_name == "hs_10_4_gut" and args.ref_dir is None
+    args, unknown = workflow.parse_known_args(base + ["-r", str(tmp_path)])
+    assert not unknown
+    assert args.ref_dir == tmp_path and args.catalogue_name is None
+    for argv in (base, base + ["-r", str(tmp_path), "--download", "hs_10_4_gut"]):
+        with pytest.raises(SystemExit):
+            workflow.parse_known_args(argv)

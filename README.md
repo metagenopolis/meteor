@@ -21,6 +21,7 @@ Besides python packages dependencies, Meteor requires:
 - python 3.11+
 - [bowtie2 2.3.5+](https://github.com/BenLangmead/bowtie2)
 - [freebayes 1.3.6+](https://github.com/freebayes/freebayes)
+- [Nextflow](https://www.nextflow.io), for `meteor workflow` only
 
 ## Installation
 
@@ -38,23 +39,25 @@ You can test the installation of meteor with:
 meteor test
 ```
 
-## Nextflow wrapper
+## Nextflow workflow
 
-For automated pipeline execution, a Nextflow wrapper `nf-meteor.nf` is available that streamlines the entire Meteor workflow:
+`meteor workflow` runs the whole analysis of a directory of samples with [Nextflow](https://www.nextflow.io): catalogue download, fastq import, mapping, profiling, merging, strain profiling and trees, and optionally the variants of the antibiotic resistance genes. The samples are processed in parallel, and a run that stopped is resumed with `--resume`.
 
 ```bash
-nf-meteor.nf --in <fastq_dir> --catalogue_name <catalogue_name> --out <output_dir> --cpus <nb_cpus> -w <temp_work_dir>
-Parameters:
---in Directory containing paired fastq.gz files (default: ).
---out Output directory (default: ).
---cpus Number of cpus to use (default: 4).
---catalogue_name Name of the prebuilt catalogue to use (default: none). Allowed values are: fc_1_3_gut, gg_13_6_caecal, clf_1_0_gut, hs_10_4_gut, hs_8_4_oral, hs_2_9_skin, mm_5_0_gut, oc_5_7_gut, rn_5_9_gut, ssc_9_3_gut
---catalogue Path to a catalogue (overrides --catalogue_name if both are provided).
---fast Enable fast mode for meteor (no functional analysis) (default: false).
---check_catalogue Check md5sum of the catalogue is compatible with the input reads (default: false).
---resistance Variants of the antibiotic resistance genes: meteor mapping --kr, meteor resistance and meteor resistance_summary (complete catalogue only) (default: false).
---resistance_trees With --resistance, one tree per resistance gene (meteor resistance_summary --trees) (default: false).
+meteor workflow -i <fastq_dir> --download hs_10_4_gut -o <output_dir> -t 8
+meteor workflow -i <fastq_dir> -r <catalogue_dir> -o <output_dir> --tmp <work_dir> --config slurm.config --resume
 ```
+
+The fastq directory holds the paired files of every sample: `<sample>_R1.fastq.gz` and `<sample>_R2.fastq.gz` (or `.fastq`, `.fq`, `.fq.gz`). The output directory receives `merged/` (meteor merge), `tree/` (meteor tree) and, with `--resistance`, `resistance_summary/`. The mapping, profile and strain results of each sample stay in the Nextflow work directory (`--tmp`, by default `work` in the current directory). Every step runs the meteor that launched the workflow.
+
+Nextflow is installed with the conda package of meteor. With pip, install it separately: `conda install -c conda-forge -c bioconda nextflow`. `--config` takes a Nextflow configuration file, for instance to submit the steps to a Slurm cluster:
+
+```
+process.executor = 'slurm'
+process.queue = '<partition>'
+```
+
+The workflow file, `meteor/nf/nf-meteor.nf` in the installed package, can also be run with `nextflow run` (meteor in the PATH) and its own parameters: `--in`, `--out`, `--catalogue_name` or `--catalogue`, `--cpus`, `--fast`, `--check_catalogue`, `--resistance`, `--resistance_trees`.
 
 ## Getting started
 
@@ -497,6 +500,23 @@ With pysam built on HTSlib >= 1.25, the CRAM files of `--ka`, `--kf` and `--kr` 
 | `-o TREE_DIR` | Path to output directory. | required |
 | `--tmp TMP_PATH` | Path to the directory where temporary files are stored | none |
 | `-t THREADS` | Number of threads when infering each tree. | `1` |
+
+### meteor workflow
+
+| Option | Description | Default |
+|---|---|---|
+| `-i INPUT_FASTQ_DIR` | Directory of the paired fastq files of every sample (`<sample>_R1` and `<sample>_R2`: fastq, fastq.gz, fq or fq.gz). | required |
+| `-r REF_DIR` | Path to the catalogue directory (contains a file ending with *_reference.json). | `-r` or `--download` required |
+| `--download CATALOGUE_NAME` | Catalogue to download instead of -r. Choices: `fc_1_3_gut`, `gg_13_6_caecal`, `clf_1_0_gut`, `hs_10_4_gut`, `hs_8_4_oral`, `hs_2_9_skin`, `mm_5_0_gut`, `oc_5_7_gut`, `rn_5_9_gut`, `ssc_9_3_gut`. | `-r` or `--download` required |
+| `--fast` | With --download, the short catalogue version (only for taxonomic profiling). | off |
+| `-c` | With --download, check the md5sum of the catalogue after download. | off |
+| `--resistance` | Variants of the antibiotic resistance genes (meteor mapping --kr, meteor resistance and meteor resistance_summary; complete catalogue only). | off |
+| `--trees` | With --resistance, one tree per resistance gene (meteor resistance_summary --trees). | off |
+| `-o WORKFLOW_DIR` | Output directory: merged profiles, strain trees and resistance summary. | required |
+| `-t THREADS` | Number of threads of mapping, tree and resistance. | `4` |
+| `--tmp TMP_PATH` | Nextflow work directory, where the files of every sample are stored. | `work` in the current directory |
+| `--config CONFIG` | Nextflow configuration file (executor, queue...). | none |
+| `--resume` | Resume a previous run launched from the same directory with the same --tmp (Nextflow -resume). | off |
 
 ## Citing Meteor2
 

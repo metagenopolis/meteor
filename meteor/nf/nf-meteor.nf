@@ -1,5 +1,9 @@
 #!/usr/bin/env nextflow
 
+// Shipped with meteor and launched by `meteor workflow`: every process runs
+// the meteor of the environment that launched the workflow (meteor must be in
+// the PATH when this file is run directly with nextflow).
+
 params.help=false
 params.in = ""
 params.out = ""
@@ -13,7 +17,8 @@ params.catalogue = ""
 params.allowed_catalogues = "fc_1_3_gut,gg_13_6_caecal,clf_1_0_gut,hs_10_4_gut,hs_8_4_oral,hs_2_9_skin,mm_5_0_gut,oc_5_7_gut,rn_5_9_gut,ssc_9_3_gut"
 
 def usage() {
-    println("nf-meteor.nf --in <fastq_dir> --catalogue_name <catalogue_name> --out <output_dir> --cpus <nb_cpus> -w <temp_work_dir>")
+    println("meteor workflow -i <fastq_dir> --download <catalogue_name> -o <output_dir> -t <nb_cpus>, or directly:")
+    println("nextflow run nf-meteor.nf --in <fastq_dir> --catalogue_name <catalogue_name> --out <output_dir> --cpus <nb_cpus> -w <temp_work_dir>")
     println("--in Directory containing paired fastq.gz files (default ${params.in}).")
     println("--out Output directory (default ${params.out}). ")
     println("--cpus Number of cpus to use (default ${params.cpus}).")
@@ -27,7 +32,6 @@ def usage() {
 
 process meteor_download {
     tag { params.catalogue_name }
-    conda "meteor=2.0.23"
     
     output:
     path("${params.catalogue_name}${params.fast ? '_taxo' : ''}"), emit: catalogue
@@ -42,7 +46,6 @@ process meteor_download {
 
 process meteor_fastq {
     tag { reads_id }
-    conda "meteor=2.0.23"
 
     input:
     tuple val(reads_id), path(forward), path(reverse)
@@ -72,7 +75,6 @@ process meteor_mapping {
     }
     errorStrategy { task.exitStatus in 137..140 ? 'retry' : 'terminate' }
     maxRetries 2
-    conda "meteor=2.0.23"
 
     input:
     tuple val(reads_id), path(fastq)
@@ -103,7 +105,6 @@ process meteor_profile {
     }
     errorStrategy { task.exitStatus in 137..140 ? 'retry' : 'terminate' }
     maxRetries 2
-    conda "meteor=2.0.23"
 
     input:
     tuple val(reads_id), path(mapping)
@@ -135,7 +136,6 @@ process meteor_merge {
     }
     errorStrategy { task.exitStatus in 137..140 ? 'retry' : 'terminate' }
     maxRetries 2
-    conda "meteor=2.0.23"
     publishDir params.out, mode: 'copy'
 
     input:
@@ -153,7 +153,6 @@ process meteor_merge {
 
 process meteor_strain {
     tag { reads_id }
-    conda "meteor=2.0.23"
     memory {
         // Single thread (meteor strain default). Measured on hs_10_4_gut (1216
         // samples): 5.2 GB at most whatever the input size (peak = 4.84 +
@@ -189,7 +188,6 @@ process meteor_resistance {
     }
     errorStrategy { task.exitStatus in 137..140 ? 'retry' : 'terminate' }
     maxRetries 2
-    conda "meteor=2.0.23"
 
     input:
     tuple val(reads_id), path(mapping)
@@ -215,7 +213,6 @@ process meteor_resistance_summary {
     }
     errorStrategy { task.exitStatus in 137..140 ? 'retry' : 'terminate' }
     maxRetries 2
-    conda "meteor=2.0.23"
     publishDir params.out, mode: 'copy'
 
     input:
@@ -233,7 +230,6 @@ process meteor_resistance_summary {
 
 process meteor_tree {
     cpus params.cpus
-    conda "meteor=2.0.23"
     memory {
         // Tree inference: one worker per cpu, each holding the alignment of one
         // species. Measured on hs_10_4_gut (meteor 2.0.23) with 50 to 1216
