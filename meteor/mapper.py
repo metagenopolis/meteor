@@ -160,7 +160,7 @@ class Mapper(Session):
         with TemporaryFile() as bowtie_stderr, Popen(
             [
                 "bowtie2",
-                parameters,
+                *parameters.split(),
                 "--mm",
                 "--no-unal",
                 "-x",
