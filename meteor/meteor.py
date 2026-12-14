@@ -31,6 +31,7 @@ from meteor.resistance import Resistance
 from meteor.resistancesummary import ResistanceSummary
 from meteor.treebuilder import TreeBuilder
 from meteor.strainsharing import StrainSharing
+from meteor.workflow import Workflow
 from tempfile import TemporaryDirectory
 from importlib.metadata import version
 
@@ -957,6 +958,88 @@ def get_arguments() -> Namespace:  # pragma: no cover
         type=num_threads,
         help="Number of threads when infering each tree (default: %(default)d).",
     )
+    # Define the workflow argument parsing
+    workflow_parser = subparsers.add_parser(
+        "workflow",
+        help="Run the whole workflow with Nextflow (download to tree)",
+    )
+    workflow_parser.add_argument(
+        "-i",
+        dest="input_fastq_dir",
+        type=isinputdir,
+        required=True,
+        help="Directory of the paired fastq files of every sample "
+        "(<sample>_R1 and <sample>_R2: fastq, fastq.gz, fq or fq.gz).",
+    )
+    workflow_catalogue = workflow_parser.add_mutually_exclusive_group(required=True)
+    workflow_catalogue.add_argument(
+        "-r",
+        dest="ref_dir",
+        type=isinputdir,
+        help="Path to the catalogue directory (contains a file ending with *_reference.json).",
+    )
+    workflow_catalogue.add_argument(
+        "--download",
+        dest="catalogue_name",
+        choices=Component.get_available_catalogues(),
+        help="Catalogue to download instead of -r.",
+    )
+    workflow_parser.add_argument(
+        "--fast",
+        dest="taxonomy",
+        action="store_true",
+        help="With --download, the short catalogue version (only for taxonomic profiling).",
+    )
+    workflow_parser.add_argument(
+        "-c",
+        dest="check_md5",
+        action="store_true",
+        help="With --download, check the md5sum of the catalogue after download.",
+    )
+    workflow_parser.add_argument(
+        "--resistance",
+        action="store_true",
+        help="Variants of the antibiotic resistance genes (meteor mapping --kr, "
+        "meteor resistance and meteor resistance_summary; complete catalogue only).",
+    )
+    workflow_parser.add_argument(
+        "--trees",
+        action="store_true",
+        help="With --resistance, one tree per resistance gene (meteor resistance_summary --trees).",
+    )
+    workflow_parser.add_argument(
+        "-o",
+        dest="workflow_dir",
+        type=isdir,
+        required=True,
+        help="Output directory: merged profiles, strain trees and resistance summary.",
+    )
+    workflow_parser.add_argument(
+        "-t",
+        dest="threads",
+        default=Workflow.DEFAULT_NUM_THREADS,
+        type=num_threads,
+        help="Number of threads of mapping, tree and resistance (default: %(default)d).",
+    )
+    workflow_parser.add_argument(
+        "--tmp",
+        dest="tmp_path",
+        type=isdir,
+        help="Nextflow work directory, where the files of every sample are stored "
+        "(default: work in the current directory).",
+    )
+    workflow_parser.add_argument(
+        "--config",
+        dest="config",
+        type=isfile,
+        help="Nextflow configuration file (executor, queue...).",
+    )
+    workflow_parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Resume a previous run launched from the same directory with the same --tmp "
+        "(Nextflow -resume).",
+    )
     subparsers.add_parser("test", help="Test meteor installation")
     return parser.parse_args(args=None if sys.argv[1:] else ["--help"])
 
@@ -1130,6 +1213,22 @@ def main() -> None:  # pragma: no cover
             args.sample_file,
         )
         merging.execute()
+    # Run the whole workflow with Nextflow
+    elif args.command == "workflow":
+        Workflow(
+            fastq_dir=args.input_fastq_dir,
+            output_dir=args.workflow_dir,
+            ref_dir=args.ref_dir,
+            catalogue_name=args.catalogue_name,
+            threads=args.threads,
+            taxonomy=args.taxonomy,
+            check_md5=args.check_md5,
+            resistance=args.resistance,
+            trees=args.trees,
+            work_dir=args.tmp_path,
+            config=args.config,
+            resume=args.resume,
+        ).execute()
     # Testing
     else:
         with TemporaryDirectory() as tmpdirname:
