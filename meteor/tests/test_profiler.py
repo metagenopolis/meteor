@@ -563,6 +563,56 @@ def test_execute(profiler_standard: Profiler, datadir: Path) -> None:
         / f"{profiler_standard.output_base_filename}_census_stage_2.json"
     )
     assert census_stage_2_file.exists()
+    # a catalogue without the metal annotation (older catalogues): no metal table
+    assert not list(profiler_standard.stage2_dir.glob("*_metal_*"))
+
+
+def test_execute_metal(datadir: Path, tmp_path: Path) -> None:
+    """A catalogue with the metal annotation (AMRFinderPlus metal and biocide genes)
+    gets the metal tables, computed as the other annotations: same genes as the
+    mustard annotation, same values"""
+    import json
+
+    (datadir / "catalogue" / "database" / "catalogue_metal.tsv").write_text(
+        "gene_id\tgene_name\tannotation\tsubtype\tclass\tmethod\n"
+        "3\tgene_3\tfieF\tMETAL\t\tBLASTP\n"
+        "4\tgene_4\tmerA\tMETAL\tMERCURY\tHMM\n"
+        "8\tgene_8\tmerA\tMETAL\tMERCURY\tEXACTP\n"
+    )
+    ref_json = datadir / "catalogue" / "catalogue_reference.json"
+    reference = json.loads(ref_json.read_text())
+    reference["annotation"]["metal"] = {"filename": "catalogue_metal.tsv", "version": "test"}
+    ref_json.write_text(json.dumps(reference))
+    meteor = Component
+    meteor.mapping_dir = datadir / "mapping"
+    meteor.profile_dir = tmp_path
+    meteor.ref_dir = datadir / "catalogue"
+    profiler = Profiler(
+        meteor=meteor,
+        rarefaction_level=-1,
+        seed=12345,
+        coverage_factor=100.0,
+        normalization="raw",
+        core_size=4,
+        msp_filter_user=0.5,
+        completeness=0.6,
+        msp_filter=0.5,
+    )
+    profiler.module_path = datadir / "module.tsv"
+    profiler.execute()
+    for level in ("genes", "msp"):
+        tables = {
+            db: pd.read_table(
+                profiler.stage2_dir / f"{profiler.output_base_filename}_{db}_as_{level}_sum.tsv.xz"
+            ).set_index("annotation")["value"]
+            for db in ("metal", "mustard")
+        }
+        metal = tables["metal"].rename({"fieF": "ARD1", "merA": "ARD2"}).sort_index()
+        pd.testing.assert_series_equal(metal, tables["mustard"].sort_index())
+    census = json.loads(
+        (profiler.stage2_dir / f"{profiler.output_base_filename}_census_stage_2.json").read_text()
+    )
+    assert {"metal_signal_by_genes", "metal_gene_count_by_msp"} <= set(census["profiling_stats"])
 
 
 def test_compute_completeness_all_matches_per_module(profiler_standard: Profiler) -> None:

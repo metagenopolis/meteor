@@ -145,6 +145,7 @@ This profiling step will generate:
 - a Gut Metabolic Modules ([GMM](https://www.nature.com/articles/nmicrobiol201688)) abundance table (from the KO annotation) (full catalogue only).
 - a Gut Brain Modules ([GBM](https://www.nature.com/articles/s41564-018-0337-x)) abundance table (from the KO, EGGNOG and TIGRFAM annotations) (full catalogue only).
 - the KEGG modules (release 120) and the [MetaCyc](https://metacyc.org) pathways (type `metacyc`, defined with KOs; a reaction without KO is a `KO_unknown_N` step, never detected) in the same module tables (full catalogue only). `meteor merge` writes the type, name and ontology (KEGG module class, MetaCyc pathway classes separated by ` // `, `GMM` or `GBM`) of the merged modules in `<prefix>_modules_definition.tsv`.
+- a metal and biocide resistance gene abundance table (`metal`), when the catalogue has the `metal` annotation: the genes of the METAL and BIOCIDE subtypes found by [AMRFinderPlus](https://github.com/ncbi/amr) (`--plus`) on the catalogue proteins (`gene_id`, `gene_name`, `annotation` = gene symbol, `subtype`, `class` = metal or biocide, empty when AMRFinderPlus gives none, `method` = how AMRFinderPlus called the gene: `EXACTP`/`ALLELEP` identical to a reference, `BLASTP` above the curated identity and coverage thresholds of the closest reference, `PARTIALP` the same on part of the reference, `HMM` family HMM only) (full catalogue only).
 
 ### 5. Merging
 
@@ -160,7 +161,7 @@ All tables are merged by default, except the gene tables (`-g`). `-t` merges onl
 meteor merge -i <profiledir> -r <refdir> -o <mergingdir> -t msp
 ```
 
-Tables: `msp` (species), `genes` (gene counts, same as `-g`), `modules_completeness`, `modules`, and the annotation tables `mustard`, `resfinder`, `resfinderfg`, `dbcan`, `kegg` (each `_as_genes_sum` and `_as_msp_sum`). Functional tables need a complete catalogue. A row missing from a sample (feature not detected; for `modules_completeness`, MSP not detected in the sample) is written as 0, not left empty.
+Tables: `msp` (species), `genes` (gene counts, same as `-g`), `modules_completeness`, `modules`, and the annotation tables `mustard`, `resfinder`, `resfinderfg`, `dbcan`, `kegg`, `metal` (each `_as_genes_sum` and `_as_msp_sum`). Functional tables need a complete catalogue. A row missing from a sample (feature not detected; for `modules_completeness`, MSP not detected in the sample) is written as 0, not left empty. The `metal` tables are merged when every sample has them (samples profiled on a catalogue with the `metal` annotation): otherwise they are skipped, with a warning naming the samples to profile again (an error when `-t metal` is given). `<prefix>_metal_as_genes_sum_description.tsv` gives the subtype and class of the merged genes.
 
 `-l <samples.txt>` merges only the samples named in a text file, one sample name per line (first column if the file is tab-separated; empty lines and lines starting with `#` are ignored), in the order of the file. Samples of the list that are not found are reported in the log.
 
@@ -427,7 +428,7 @@ With pysam built on HTSlib >= 1.25, the CRAM files of `--ka`, `--kf` and `--kr` 
 | `-o MERGING_DIR` | Directory where the merged abundance tables are saved. | required |
 | `-p PREFIX` | Prefix added to output filenames. | `output` |
 | `-g` | Merge gene abundance tables. | off |
-| `-t TABLE [TABLE ...]` | Merge only these tables: `msp` (species), `genes` (gene counts, same as `-g`), `modules_completeness`, `modules`, and the annotation tables `mustard`, `resfinder`, `resfinderfg`, `dbcan`, `kegg` (each `_as_genes_sum` and `_as_msp_sum`). Functional tables need a complete catalogue. | all but `genes` |
+| `-t TABLE [TABLE ...]` | Merge only these tables: `msp` (species), `genes` (gene counts, same as `-g`), `modules_completeness`, `modules`, and the annotation tables `mustard`, `resfinder`, `resfinderfg`, `dbcan`, `kegg`, `metal` (each `_as_genes_sum` and `_as_msp_sum`). Functional tables need a complete catalogue; `metal` needs a catalogue with this annotation. | all but `genes` (`metal` when every sample has it) |
 | `-l SAMPLE_FILE` | Merge only the samples of this file, in its order: one sample name per line (first column if tab-separated; empty lines and lines starting with # ignored). | none |
 
 ### meteor strain

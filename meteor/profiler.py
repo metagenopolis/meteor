@@ -39,6 +39,9 @@ class Profiler(Session):
     DEFAULT_MSP_FILTER_COMPLETE: ClassVar[float] = 0.1
     DEFAULT_MSP_FILTER_TAXO: ClassVar[float] = 0.2
     DEFAULT_COMPLETENESS: ClassVar[float] = 0.9
+    # Annotations of the recent catalogues only (metal: AMRFinderPlus metal and
+    # biocide resistance genes): profiled when the catalogue declares them
+    OPTIONAL_FUNCTIONAL_DB: ClassVar[tuple[str, ...]] = ("metal",)
 
     meteor: type[Component]
     rarefaction_level: int
@@ -174,6 +177,14 @@ class Profiler(Session):
                     / self.ref_config["annotation"][db]["filename"]
                 )
                 assert self.db_filenames[db].is_file()
+            for db in self.OPTIONAL_FUNCTIONAL_DB:
+                if db in self.ref_config["annotation"]:
+                    self.db_filenames[db] = (
+                        self.meteor.ref_dir
+                        / self.ref_config["reference_file"]["database_dir"]
+                        / self.ref_config["annotation"][db]["filename"]
+                    )
+                    assert self.db_filenames[db].is_file()
 
             # Initialize the module definition file
             self.module_path = (
@@ -733,13 +744,21 @@ class Profiler(Session):
         )
         # Part 3: FUNCTIONAL PROFILING
         if self.database_type == "complete":
-            single_fun_db = ["mustard", "kegg", "dbcan", "resfinder", "resfinderfg"]
+            single_fun_db = [
+                "mustard",
+                "kegg",
+                "dbcan",
+                "resfinder",
+                "resfinderfg",
+                "metal",
+            ]
             single_fun_by_msp_db = [
                 "mustard",
                 "kegg",
                 "dbcan",
                 "resfinder",
                 "resfinderfg",
+                "metal",
             ]
             for db, db_filename in self.db_filenames.items():
                 # By sum of genes

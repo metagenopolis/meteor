@@ -61,13 +61,24 @@ class Merging(Session):
                 f"{annotation}_as_genes_sum": ["annotation"],
                 f"{annotation}_as_msp_sum": ["annotation"],
             }
-            for annotation in ["mustard", "resfinder", "resfinderfg", "dbcan", "kegg"]
+            for annotation in [
+                "mustard",
+                "resfinder",
+                "resfinderfg",
+                "dbcan",
+                "kegg",
+                "metal",
+            ]
         },
     }
     # Tables of complete catalogues only
     FUNCTIONAL_TABLES: ClassVar[list[str]] = [
         table for table in TABLES if table not in ("msp", "genes")
     ]
+    # Tables of the recent catalogues only (metal: AMRFinderPlus metal and biocide
+    # resistance genes), profiled by recent meteor versions: merged when every
+    # sample has them
+    OPTIONAL_TABLES: ClassVar[list[str]] = ["metal"]
     # Merged unless the tables are given (genes with -g)
     DEFAULT_TABLES: ClassVar[list[str]] = [table for table in TABLES if table != "genes"]
 
@@ -136,6 +147,62 @@ class Merging(Session):
             if table in selected
             for pattern, keys in patterns.items()
         }
+
+    def drop_missing_optional(
+        self, patterns: dict[str, list[str]], samples: dict[str, Path]
+    ) -> dict[str, list[str]]:
+        """Patterns to merge without the optional tables (metal) that some samples
+        lack: catalogue without the annotation, or samples profiled with an older
+        meteor. Skipped (with a warning when only some samples lack them), or an
+        error when the table was asked with -t.
+
+        :param patterns: {file pattern: key columns}, from patterns_to_merge
+        :param samples: {sample name: profile directory}
+        :return: {file pattern: key columns} that every sample has
+        """
+        kept = dict(patterns)
+        for table in self.OPTIONAL_TABLES:
+            table_patterns = [pattern for pattern in self.TABLES[table] if pattern in kept]
+            if not table_patterns:
+                continue
+            missing = [
+                name
+                for name, sample_dir in samples.items()
+                if not all(
+                    any(sample_dir.glob(f"*{pattern}.tsv.xz"))
+                    for pattern in table_patterns
+                )
+            ]
+            if not missing:
+                continue
+            names = ", ".join(missing[:5]) + (", ..." if len(missing) > 5 else "")
+            if self.tables is not None and table in self.tables:
+                logging.error(
+                    "%d of %d samples have no %s table (catalogue without the %s "
+                    "annotation, or samples profiled with an older meteor): %s",
+                    len(missing),
+                    len(samples),
+                    table,
+                    table,
+                    names,
+                )
+                sys.exit(1)
+            if len(missing) == len(samples):
+                logging.info("No sample has a %s table: not merged.", table)
+            else:
+                logging.warning(
+                    "%d of %d samples have no %s table (profiled with an older meteor "
+                    "or catalogue): the %s tables are not merged. Rerun meteor profile "
+                    "on %s.",
+                    len(missing),
+                    len(samples),
+                    table,
+                    table,
+                    names,
+                )
+            for pattern in table_patterns:
+                del kept[pattern]
+        return kept
 
     def find_files_to_merge(
         self, input_dir: dict[str, Path], pattern: str
@@ -266,13 +333,19 @@ class Merging(Session):
         return merged_df
 
     def _write_annotations(
-        self, my_pattern: str, filtered_df: pd.DataFrame, output_name: Path
+        self,
+        my_pattern: str,
+        filtered_df: pd.DataFrame,
+        output_name: Path,
+        ref_json: dict | None = None,
     ) -> None:
-        """Annotation tables of the kept modules / mustard / kegg rows
+        """Annotation tables of the kept modules / mustard / kegg / metal rows
 
         :param my_pattern: merged profile pattern
         :param filtered_df: kept rows (key columns are enough)
         :param output_name: output prefix
+        :param ref_json: catalogue reference json (metal: subtype and class of the
+            genes, from the catalogue annotation)
         """
         if my_pattern == "modules":
             module_path = Path(
@@ -331,6 +404,25 @@ class Merging(Session):
                     "knum",
                     "definition"]
             ].to_csv(
+                Path(f"{output_name}_description.tsv"),
+                sep="\t",
+                index=False,
+            )
+        elif (
+            my_pattern == "metal_as_genes_sum"
+            and ref_json is not None
+            and "metal" in ref_json.get("annotation", {})
+        ):
+            metal_annotation = self.load_data(
+                self.meteor.ref_dir
+                / ref_json["reference_file"]["database_dir"]
+                / ref_json["annotation"]["metal"]["filename"]
+            )
+            metal_annotation = metal_annotation.loc[
+                metal_annotation["annotation"].isin(filtered_df["annotation"]),
+                ["annotation", "subtype", "class"],
+            ]
+            metal_annotation.drop_duplicates().sort_values("annotation").to_csv(
                 Path(f"{output_name}_description.tsv"),
                 sep="\t",
                 index=False,
@@ -635,7 +727,9 @@ class Merging(Session):
         logging.info("Json information saved as %s", output_name)
 
         # Merge the mapping output
-        list_pattern_to_merge = self.patterns_to_merge(database_type)
+        list_pattern_to_merge = self.drop_missing_optional(
+            self.patterns_to_merge(database_type), all_samples_dict
+        )
         msp_merged, taxonomy = None, None
         for my_pattern, value in list_pattern_to_merge.items():
             logging.info(
@@ -659,7 +753,7 @@ class Merging(Session):
                     files_to_merge, value, Path(f"{output_name}.tsv")
                 )
                 if kept_keys is not None:
-                    self._write_annotations(my_pattern, kept_keys, output_name)
+                    self._write_annotations(my_pattern, kept_keys, output_name, ref_json)
                     logging.info("Data saved as %s", output_name)
                     continue
             logging.info("Merge the data.")
@@ -757,7 +851,7 @@ class Merging(Session):
                     # with h5py.File(output_name.with_suffix(".biom"), "w") as f:
                     #     table.to_hdf5(f, generated_by="Meteor", compress=True)
             else:
-                self._write_annotations(my_pattern, filtered_df, output_name)
+                self._write_annotations(my_pattern, filtered_df, output_name, ref_json)
             filtered_df.to_csv(Path(f"{output_name}.tsv"), sep="\t", index=False)
             logging.info("Data saved as %s", output_name)
         # Mapped reads, MSP richness and composition per sample, with MultiQC files
