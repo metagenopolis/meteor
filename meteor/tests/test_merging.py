@@ -700,3 +700,79 @@ def test_execute_sample_list(merging_fast: Merging, datadir: Path, tmp_path: Pat
         expected = expected.loc[real.index, ["sample3", "sample1"]]
         pd.testing.assert_frame_equal(real, expected, check_dtype=False, check_exact=False, rtol=1e-10)
 
+
+
+METAL_PROFILES = {
+    "sample1": {"arsB": 1.0, "merA": 0.0},
+    "sample2": {"arsB": 2.0, "fieF": 0.5},
+    "sample3": {"merA": 3.0},
+}
+
+
+def add_metal(datadir: Path, samples=METAL_PROFILES, catalogue: bool = True) -> None:
+    """metal tables of the profiles of the samples given, and the metal annotation of
+    the catalogue (AMRFinderPlus gives fieF no class)"""
+    for sample, values in samples.items():
+        table = pd.DataFrame({"annotation": list(values), "value": list(values.values())})
+        for level in ("genes", "msp"):
+            table.to_csv(
+                datadir / "profiles" / sample / f"{sample}_metal_as_{level}_sum.tsv.xz",
+                sep="\t", index=False, compression="xz",
+            )
+    if catalogue:
+        (datadir / "ref_dir" / "database" / "test_metal.tsv").write_text(
+            "gene_id\tgene_name\tannotation\tsubtype\tclass\tmethod\n"
+            "1\tg1\tarsB\tMETAL\tARSENIC\tBLASTP\n"
+            "2\tg2\tmerA\tMETAL\tMERCURY\tHMM\n"
+            "3\tg3\tfieF\tMETAL\t\tBLASTP\n"
+            "4\tg4\tqacL\tBIOCIDE\tQUATERNARY AMMONIUM\tEXACTP\n"
+        )
+        ref_json = datadir / "ref_dir" / "hs_8_4_oral_taxo_reference.json"
+        reference = json.loads(ref_json.read_text())
+        reference["annotation"]["metal"] = {"filename": "test_metal.tsv", "version": "test"}
+        ref_json.write_text(json.dumps(reference))
+
+
+@pytest.mark.parametrize("tables", [None, ["metal"]])
+def test_execute_metal(merging_fast: Merging, datadir: Path, tables) -> None:
+    """The metal tables are merged when every sample has them, with the subtype
+    and class of the merged genes from the catalogue"""
+    add_metal(datadir)
+    merging_fast.tables = tables
+    merging_fast.execute()
+    merging_dir = merging_fast.meteor.merging_dir
+    for level in ("genes", "msp"):
+        merged = pd.read_table(merging_dir / f"my_test_metal_as_{level}_sum.tsv", index_col="annotation")
+        assert merged.loc[["arsB", "merA", "fieF"], ["sample1", "sample2", "sample3"]].to_numpy().tolist() == [
+            [1.0, 2.0, 0.0], [0.0, 0.0, 3.0], [0.0, 0.5, 0.0]
+        ]
+    description = pd.read_table(merging_dir / "my_test_metal_as_genes_sum_description.tsv")
+    assert list(description.columns) == ["annotation", "subtype", "class"]
+    assert description["annotation"].tolist() == ["arsB", "fieF", "merA"]
+    assert description["class"].isna().tolist() == [False, True, False]
+    assert not (merging_dir / "my_test_metal_as_msp_sum_description.tsv").exists()
+
+
+def test_execute_metal_missing(merging_fast: Merging, datadir: Path, caplog) -> None:
+    """Samples profiled before the metal annotation: the metal tables are skipped
+    with a warning naming them, the other tables are merged; -t metal is an error"""
+    add_metal(datadir, {name: METAL_PROFILES[name] for name in ("sample1", "sample3")})
+    merging_fast.execute()
+    merging_dir = merging_fast.meteor.merging_dir
+    assert not list(merging_dir.glob("my_test_metal*"))
+    assert (merging_dir / "my_test_kegg_as_genes_sum.tsv").exists()
+    assert "1 of 3 samples have no metal table" in caplog.text and "sample2" in caplog.text
+    merging_fast.tables = ["msp", "metal"]
+    with pytest.raises(SystemExit):
+        merging_fast.execute()
+
+
+def test_execute_metal_old_catalogue(merging_fast: Merging, datadir: Path) -> None:
+    """A catalogue without the metal annotation: no metal table, no error,
+    unless -t metal is given"""
+    merging_fast.execute()
+    assert not list(merging_fast.meteor.merging_dir.glob("my_test_metal*"))
+    assert "metal" in Merging.TABLES and "metal" in Merging.DEFAULT_TABLES
+    merging_fast.tables = ["metal"]
+    with pytest.raises(SystemExit):
+        merging_fast.execute()

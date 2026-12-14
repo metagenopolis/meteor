@@ -563,9 +563,10 @@ def get_arguments() -> Namespace:  # pragma: no cover
         "  genes                : gene abundances (same as -g)\n"
         "  modules_completeness : module completeness per species\n"
         "  modules              : module abundances\n"
-        "  mustard, resfinder, resfinderfg, dbcan, kegg :\n"
+        "  mustard, resfinder, resfinderfg, dbcan, kegg, metal :\n"
         "                         annotation abundances (as_genes_sum and as_msp_sum)\n"
-        "Functional tables need a complete catalogue. Example: -t msp kegg",
+        "Functional tables need a complete catalogue; metal needs a catalogue with\n"
+        "this annotation. Example: -t msp kegg",
     )
     merging_parser.add_argument(
         "-l",
