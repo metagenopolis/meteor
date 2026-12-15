@@ -776,3 +776,120 @@ def test_execute_metal_old_catalogue(merging_fast: Merging, datadir: Path) -> No
     merging_fast.tables = ["metal"]
     with pytest.raises(SystemExit):
         merging_fast.execute()
+
+
+def add_gene_catalogue(datadir: Path) -> None:
+    """Gene table, MSPs and resfinder annotation of the test catalogue (genes 1-11);
+    gene 4 is in two MSPs"""
+    database = datadir / "ref_dir" / "database"
+    (database / "test_annotation.tsv").write_text(
+        "gene_id\tgene_name\tgene_length\n"
+        + "".join(f"{i}\tg{i}\t1000\n" for i in range(1, 12))
+    )
+    (database / "test_msp.tsv").write_text(
+        "msp_name\tgene_id\tgene_name\tgene_category\n"
+        "msp_a\t1\tg1\tcore\nmsp_a\t2\tg2\tcore\nmsp_a\t3\tg3\taccessory\nmsp_a\t4\tg4\taccessory\n"
+        "msp_b\t4\tg4\tcore\nmsp_b\t5\tg5\tcore\nmsp_b\t6\tg6\tcore\n"
+    )
+    (database / "test_resfinder.tsv").write_text(
+        "gene_id\tgene_name\tannotation\n2\tg2\ttetM\n5\tg5\termB\n9\tg9\ttetM\n"
+    )
+    ref_json = datadir / "ref_dir" / "hs_8_4_oral_taxo_reference.json"
+    reference = json.loads(ref_json.read_text())
+    reference["annotation"].update(
+        {
+            "gene_id": {"filename": "test_annotation.tsv", "version": "test"},
+            "msp": {"filename": "test_msp.tsv", "version": "test"},
+            "resfinder": {"filename": "test_resfinder.tsv", "version": "test"},
+        }
+    )
+    ref_json.write_text(json.dumps(reference))
+
+
+def test_select_genes(merging_fast: Merging, datadir: Path, tmp_path: Path, caplog) -> None:
+    """--genes (gene_id or gene names), --msp and --annotation [values], combined"""
+    add_gene_catalogue(datadir)
+    ref_json = json.loads((datadir / "ref_dir" / "hs_8_4_oral_taxo_reference.json").read_text())
+
+    def selected(gene_file=None, msp=None, annotation=None) -> list[int]:
+        merging_fast.gene_file, merging_fast.gene_msp = gene_file, msp
+        merging_fast.gene_annotation = annotation
+        return merging_fast.select_genes(ref_json)["gene_id"].tolist()
+
+    assert merging_fast.select_genes(ref_json) is None
+    gene_file = tmp_path / "genes.txt"
+    gene_file.write_text("# my genes\ngene_id\n3\ng7\tnote\nunknown_gene\n\n")
+    assert selected(gene_file=gene_file) == [3, 7]
+    assert "1 gene names of" in caplog.text and "unknown_gene" in caplog.text
+    assert selected(msp=["msp_a"]) == [1, 2, 3, 4]
+    assert selected(annotation=["resfinder"]) == [2, 5, 9]
+    assert selected(annotation=["resfinder", "tetM"]) == [2, 9]
+    assert selected(msp=["msp_a", "msp_b"], annotation=["resfinder"]) == [2, 5]
+    description = merging_fast.select_genes(ref_json)
+    assert list(description.columns) == [
+        "gene_id", "gene_name", "msp_name", "gene_category", "annotation"
+    ]
+    assert description.to_dict("records") == [
+        {"gene_id": 2, "gene_name": "g2", "msp_name": "msp_a", "gene_category": "core",
+         "annotation": "tetM"},
+        {"gene_id": 5, "gene_name": "g5", "msp_name": "msp_b", "gene_category": "core",
+         "annotation": "ermB"},
+    ]
+    merging_fast.gene_annotation = None
+    merging_fast.gene_msp = ["msp_b"]
+    gene4 = merging_fast.select_genes(ref_json).set_index("gene_id").loc[4]
+    assert gene4["msp_name"] == "msp_a,msp_b" and gene4["gene_category"] == "accessory,core"
+    # unknown MSP, annotation missing from the catalogue, not a gene annotation,
+    # no gene matching every criterion
+    for msp, annotation in [(["msp_z"], None), (None, ["kegg"]), (None, ["taxonomy"]),
+                            (["msp_b"], ["resfinder", "tetM"])]:
+        with pytest.raises(SystemExit):
+            selected(msp=msp, annotation=annotation)
+
+
+def test_merge_gene_selection_both_writers(merging_profiles: Merging, tmp_path: Path) -> None:
+    """merge_df and _merge_filter_write keep the same genes, read file by file"""
+    import numpy as np
+    samples = {
+        name: merging_profiles.meteor.profile_dir / name for name in ("sample1", "sample2", "sample3")
+    }
+    merging_profiles.min_msp_occurrence = 0
+    for pattern in ("genes", "raw"):
+        files = merging_profiles.find_files_to_merge(samples, f"{pattern}.tsv.xz")
+        full = merging_profiles.merge_df(files, ["gene_id"]).set_index("gene_id")
+        merged = merging_profiles.merge_df(files, ["gene_id"], {2, 5, 9, 404})
+        assert merged["gene_id"].tolist() == [2, 5, 9]
+        assert np.allclose(merged.set_index("gene_id").to_numpy(), full.loc[[2, 5, 9]].to_numpy())
+        out = tmp_path / f"{pattern}.tsv"
+        kept = merging_profiles._merge_filter_write(files, ["gene_id"], out, {2, 5, 9, 404})
+        assert kept["gene_id"].tolist() == [2, 5, 9]
+        written = pd.read_table(out).set_index("gene_id")
+        assert np.allclose(written.to_numpy(), full.loc[[2, 5, 9]].to_numpy())
+
+
+def test_execute_gene_selection(merging_fast: Merging, datadir: Path, tmp_path: Path) -> None:
+    """A gene selection merges the gene tables (implies -g) for these genes only:
+    the same rows as the full gene tables, and the description of the genes"""
+    add_gene_catalogue(datadir)
+    merging_fast.tables = ["genes"]
+    merging_fast.meteor.merging_dir = tmp_path / "all"
+    merging_fast.meteor.merging_dir.mkdir()
+    merging_fast.execute()
+    full = {
+        pattern: pd.read_table(tmp_path / "all" / f"my_test_{pattern}.tsv", index_col="gene_id")
+        for pattern in ("genes", "raw")
+    }
+    merging_fast.tables = ["msp"]
+    merging_fast.gene_msp = ["msp_a"]
+    merging_fast.meteor.merging_dir = tmp_path / "selection"
+    merging_fast.meteor.merging_dir.mkdir()
+    merging_fast.execute()
+    out = tmp_path / "selection"
+    assert (out / "my_test_msp.tsv").exists()
+    for pattern in ("genes", "raw"):
+        selection = pd.read_table(out / f"my_test_{pattern}.tsv", index_col="gene_id")
+        assert selection.index.tolist() == [1, 2, 3, 4]
+        pd.testing.assert_frame_equal(selection, full[pattern].loc[[1, 2, 3, 4]])
+    description = pd.read_table(out / "my_test_genes_description.tsv")
+    assert description["gene_id"].tolist() == [1, 2, 3, 4]
+    assert description["gene_name"].tolist() == ["g1", "g2", "g3", "g4"]

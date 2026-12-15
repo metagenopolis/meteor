@@ -93,6 +93,10 @@ class Merging(Session):
     output_gene_matrix: bool
     tables: list[str] | None = None
     sample_file: Path | None = None
+    # Gene selection of the gene tables (--genes, --msp, --annotation)
+    gene_file: Path | None = None
+    gene_msp: list[str] | None = None
+    gene_annotation: list[str] | None = None
     ranks: dict[str, str] = field(
         default_factory=lambda: {
             "superkingdom": "k__",
@@ -108,6 +112,115 @@ class Merging(Session):
 
     def __post_init__(self) -> None:
         self.meteor.merging_dir.mkdir(exist_ok=True, parents=True)
+
+    @property
+    def selects_genes(self) -> bool:
+        """A gene selection is given (--genes, --msp or --annotation)"""
+        return bool(self.gene_file or self.gene_msp or self.gene_annotation)
+
+    def select_genes(self, ref_json: dict) -> pd.DataFrame | None:
+        """Genes kept in the gene tables: the genes of the list (--genes), of the
+        MSPs (--msp) and with the annotation (--annotation), all the criteria given.
+
+        :param ref_json: catalogue reference json
+        :return: one row per selected gene (gene_id, and gene_name, msp_name,
+            gene_category and annotation when the catalogue has them), or None
+            without selection
+        """
+        if not self.selects_genes:
+            return None
+        database_dir = self.meteor.ref_dir / ref_json["reference_file"]["database_dir"]
+        annotations = ref_json.get("annotation", {})
+
+        def catalogue_table(name: str, required: bool = True) -> pd.DataFrame | None:
+            if name not in annotations:
+                if not required:
+                    return None
+                logging.error(
+                    "The catalogue has no %s annotation (it has: %s).",
+                    name,
+                    ", ".join(sorted(annotations)),
+                )
+                sys.exit(1)
+            return self.load_data(database_dir / annotations[name]["filename"])
+
+        criteria: list[set[int]] = []
+        genes = catalogue_table("gene_id", required=False)
+        if self.gene_file is not None:
+            with self.gene_file.open(encoding="utf-8") as gene_list:
+                tokens = [line.split("\t")[0].strip() for line in gene_list]
+            tokens = [t for t in tokens if t and not t.startswith("#") and t != "gene_id"]
+            ids = {int(t) for t in tokens if t.isdigit()}
+            names = {t for t in tokens if not t.isdigit()}
+            if names:
+                if genes is None:
+                    logging.error(
+                        "%s gives gene names: the catalogue has no gene table to find "
+                        "their gene_id (give gene_id instead).",
+                        self.gene_file,
+                    )
+                    sys.exit(1)
+                found = genes.loc[genes["gene_name"].isin(names)]
+                missing = names.difference(found["gene_name"])
+                if missing:
+                    logging.warning(
+                        "%d gene names of %s are not in the catalogue: %s",
+                        len(missing),
+                        self.gene_file,
+                        ", ".join(sorted(missing)[:5]) + (", ..." if len(missing) > 5 else ""),
+                    )
+                ids.update(found["gene_id"].astype(int))
+            criteria.append(ids)
+        msp = catalogue_table("msp", required=bool(self.gene_msp))
+        if self.gene_msp:
+            assert msp is not None
+            unknown = sorted(set(self.gene_msp).difference(msp["msp_name"]))
+            if unknown:
+                logging.error("MSPs not in the catalogue: %s", ", ".join(unknown))
+                sys.exit(1)
+            criteria.append(set(msp.loc[msp["msp_name"].isin(self.gene_msp), "gene_id"]))
+        annotation = None
+        if self.gene_annotation:
+            name, *values = self.gene_annotation
+            annotation = catalogue_table(name)
+            assert annotation is not None
+            if not {"gene_id", "annotation"}.issubset(annotation.columns):
+                logging.error(
+                    "%s is not a gene annotation (columns gene_id and annotation).", name
+                )
+                sys.exit(1)
+            if values:
+                unknown = sorted(set(values).difference(annotation["annotation"]))
+                if unknown:
+                    logging.warning("Not in the %s annotation: %s", name, ", ".join(unknown))
+                annotation = annotation.loc[annotation["annotation"].isin(values)]
+            criteria.append(set(annotation["gene_id"]))
+        selected_ids = set.intersection(*criteria)
+        if not selected_ids:
+            logging.error("No gene of the catalogue matches the gene selection.")
+            sys.exit(1)
+        selection = pd.DataFrame({"gene_id": sorted(selected_ids)})
+        if genes is not None:
+            selection = selection.merge(genes[["gene_id", "gene_name"]], how="left")
+        if msp is not None:
+            in_msp = msp.loc[msp["gene_id"].isin(selected_ids)]
+            columns = [c for c in ("msp_name", "gene_category") if c in in_msp.columns]
+            selection = selection.merge(
+                in_msp.astype({c: str for c in columns})
+                .groupby("gene_id", as_index=False)
+                .agg(**{c: (c, ",".join) for c in columns}),
+                how="left",
+            )
+        if annotation is not None:
+            selection = selection.merge(
+                annotation.loc[annotation["gene_id"].isin(selected_ids)]
+                .astype({"annotation": str})
+                .groupby("gene_id", as_index=False)
+                .agg(annotation=("annotation", ",".join)),
+                how="left",
+            )
+        logging.info("%d genes selected for the gene tables.", len(selection))
+        return selection
 
     # def extract_census_stage(self, census_list: List[Path]) -> List[int | None]:
     #     """For a list of census files formatted as
@@ -128,7 +241,7 @@ class Merging(Session):
         :return: {file pattern: key columns}
         """
         selected = set(self.DEFAULT_TABLES if self.tables is None else self.tables)
-        if self.output_gene_matrix:
+        if self.output_gene_matrix or self.selects_genes:
             selected.add("genes")
         if database_type != "complete":
             functional = sorted(selected.intersection(self.FUNCTIONAL_TABLES))
@@ -298,20 +411,40 @@ class Merging(Session):
             logging.info("All files have the same parameters.")
         return len(problematic_config)
 
+    @staticmethod
+    def _read_profile(
+        my_path: Path, key_merging: list[str], keep: set[int] | None = None
+    ) -> pd.DataFrame:
+        """Profile table of a sample, with only the keys to keep when a gene
+        selection is given (the full gene table of a sample is never merged)
+
+        :param my_path: profile file (tsv.xz)
+        :param key_merging: key columns
+        :param keep: keys to keep, or None for every row
+        """
+        df = pd.read_table(my_path, compression="xz")
+        if keep is not None:
+            df = df.loc[df[key_merging[0]].isin(keep)].reset_index(drop=True)
+        return df
+
     def merge_df(
-        self, dict_path: dict[str, Path], key_merging: list[str]
+        self,
+        dict_path: dict[str, Path],
+        key_merging: list[str],
+        keep: set[int] | None = None,
     ) -> pd.DataFrame:
         """Merge data frames contained in a list according to a pivot key.
 
         :param dict_path: dictionnary of path of files to merge, where key is sample name
         and will be used as colnames.
         :param key_merging: list of keys that should be used as pivot for merging.
+        :param keep: keep only these keys (gene selection), read file by file
 
         :return: merged data frame
         """
         # Load the data frames
         list_df = [
-            pd.read_table(my_path, compression="xz")
+            self._read_profile(my_path, key_merging, keep)
             .rename(columns={"value": my_sample})[key_merging + [my_sample]]
             .assign(
                 **{
@@ -517,7 +650,11 @@ class Merging(Session):
             table.to_csv(out, sep="\t")
 
     def _merge_filter_write(
-        self, dict_path: dict[str, Path], key_merging: list[str], output_file: Path
+        self,
+        dict_path: dict[str, Path],
+        key_merging: list[str],
+        output_file: Path,
+        keep: set[int] | None = None,
     ) -> pd.DataFrame | None:
         """merge_df + abundance/occurrence filters + sample filter + to_csv without
         a (sparse) DataFrame holding every sample.
@@ -529,9 +666,10 @@ class Merging(Session):
         :param dict_path: {sample name: profile file}, in output column order
         :param key_merging: key columns
         :param output_file: output tsv file
+        :param keep: keep only these keys (gene selection), read file by file
         """
         def read(my_path: Path) -> tuple[pd.Index, np.ndarray]:
-            df = pd.read_table(my_path, compression="xz")
+            df = self._read_profile(my_path, key_merging, keep)
             if len(key_merging) > 1:
                 index = pd.MultiIndex.from_frame(df[key_merging])
             else:
@@ -730,6 +868,14 @@ class Merging(Session):
         list_pattern_to_merge = self.drop_missing_optional(
             self.patterns_to_merge(database_type), all_samples_dict
         )
+        # Gene selection: only these genes are read from the gene tables
+        gene_selection = self.select_genes(ref_json)
+        keep_genes = None
+        if gene_selection is not None:
+            keep_genes = set(gene_selection["gene_id"])
+            selection_file = self.meteor.merging_dir / f"{self.prefix}_genes_description.tsv"
+            gene_selection.to_csv(selection_file, sep="\t", index=False)
+            logging.info("Selected genes saved as %s", selection_file)
         msp_merged, taxonomy = None, None
         for my_pattern, value in list_pattern_to_merge.items():
             logging.info(
@@ -742,6 +888,7 @@ class Merging(Session):
                 "There was %s files that correspond to the pattern.",
                 len(files_to_merge),
             )
+            keep = keep_genes if my_pattern in self.TABLES["genes"] else None
             # output_name has no extension: with_suffix() would cut a prefix
             # containing dots ("a.b_msp" -> "a.tsv"), so extensions are appended
             output_name = self.meteor.merging_dir / f"{self.prefix}_{my_pattern}"
@@ -750,14 +897,14 @@ class Merging(Session):
                 # DataFrame (same output file)
                 logging.info("Merge and save the data.")
                 kept_keys = self._merge_filter_write(
-                    files_to_merge, value, Path(f"{output_name}.tsv")
+                    files_to_merge, value, Path(f"{output_name}.tsv"), keep
                 )
                 if kept_keys is not None:
                     self._write_annotations(my_pattern, kept_keys, output_name, ref_json)
                     logging.info("Data saved as %s", output_name)
                     continue
             logging.info("Merge the data.")
-            merged_df = self.merge_df(files_to_merge, value)
+            merged_df = self.merge_df(files_to_merge, value, keep)
             logging.info("Save the data.")
             # Calculate the occurrence of non-zero values across the specified columns only
             # occurrence = (merged_df[list_pattern_to_merge[my_pattern]] != 0).sum(axis=1)
