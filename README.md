@@ -123,6 +123,17 @@ meteor merge -i <profiledir> -r <refdir> -o <mergingdir> -t msp
 
 The tables are `msp`, `genes`, `modules_completeness`, `modules`, `mustard`, `resfinder`, `resfinderfg`, `dbcan`, `kegg` and `metal`. A feature missing from a sample is written as 0. The `metal` tables are merged only when every sample has them: meteor merge names the samples profiled before the catalogue had this annotation, and stops if you asked for `-t metal`. `-l <samples.txt>` merges only the samples of a list, in its order (one name per line, first column of a tab-separated file, `#` for comments).
 
+The gene tables of a whole cohort are huge (one row per catalogue gene). To get only some genes, give a selection: meteor merge then reads only these genes from each sample.
+
+```
+meteor merge -i <profiledir> -r <refdir> -o <mergingdir> -t genes --genes my_genes.txt
+meteor merge -i <profiledir> -r <refdir> -o <mergingdir> -t genes --msp msp_0001
+meteor merge -i <profiledir> -r <refdir> -o <mergingdir> -t genes --annotation resfinderfg
+meteor merge -i <profiledir> -r <refdir> -o <mergingdir> -t genes --annotation kegg K00001 K00002
+```
+
+`--genes` takes a file of gene_id or gene names, `--msp` the genes of one or more species (their pangenome), `--annotation` the genes of a catalogue annotation, or only those with the values given after its name. The options combine: `--msp msp_0001 --annotation resfinder` keeps the resistance genes of this species. A selection implies `-g`. `<prefix>_genes_description.tsv` lists the selected genes: their name, the MSPs and their category in the MSP, and their annotation. A selected gene with no read in any sample is not in the merged tables, like every other gene: its occurrence is 0 and the default filter keeps the genes found in at least one sample.
+
 Next to the tables, meteor merge writes the taxonomy of the merged MSPs (`<prefix>_msp_taxonomy.tsv`), the type, name and ontology of the merged modules (`<prefix>_modules_definition.tsv`), short descriptions of the KEGG orthologs, MUSTARD and metal genes, and a report of the samples:
 - `<prefix>_qc.tsv`: per sample, its reads (`total_read_count`), the reads counted on the catalogue (`mapped_reads`, `mapped_read_rate` in %), the number of MSPs found (`msp_richness`) and the share of the gene signal in MSPs (`msp_signal_rate`);
 - `<prefix>_phylum.tsv`: the phylum composition (%) of each sample, before the `-a` and `-n` filters;
@@ -355,6 +366,9 @@ With pysam built on HTSlib ≥ 1.25, the CRAM files of `--ka`, `--kf` and `--kr`
 | `-g` | Merge the gene tables. | off |
 | `-t TABLE [TABLE ...]` | Merge only these tables: `msp`, `genes` (same as `-g`), `modules_completeness`, `modules`, `mustard`, `resfinder`, `resfinderfg`, `dbcan`, `kegg`, `metal`. The functional tables need a full catalogue, `metal` a catalogue with this annotation. | all but `genes` |
 | `-l SAMPLE_FILE` | Merge only the samples of this file, in its order: one name per line (first column if tab-separated; empty lines and lines starting with # ignored). | none |
+| `--genes GENE_FILE` | Merge the gene tables for the genes of this file only: one gene_id or gene name per line (first column if tab-separated; empty lines and lines starting with # ignored). | all genes |
+| `--msp MSP [MSP ...]` | Merge the gene tables for the genes of these MSPs only. | all genes |
+| `--annotation ANNOTATION [VALUE ...]` | Merge the gene tables for the genes of this catalogue annotation only, or those with the values given. | all genes |
 
 ### meteor strain
 

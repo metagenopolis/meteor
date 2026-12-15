@@ -107,3 +107,20 @@ def test_workflow_catalogue(subcommands, tmp_path: Path) -> None:
     for argv in (base, base + ["-r", str(tmp_path), "--download", "hs_10_4_gut"]):
         with pytest.raises(SystemExit):
             workflow.parse_known_args(argv)
+
+
+def test_merge_gene_selection_options(subcommands, tmp_path: Path) -> None:
+    """meteor merge: --genes, --msp and --annotation select the genes of the gene tables"""
+    gene_file = tmp_path / "genes.txt"
+    gene_file.write_text("1\n")
+    base = ["-i", str(tmp_path), "-r", str(tmp_path), "-o", str(tmp_path)]
+    args, unknown = subcommands["merge"].parse_known_args(
+        [*base, "--genes", str(gene_file), "--msp", "msp_1", "msp_2",
+         "--annotation", "kegg", "K00001", "K00002"]
+    )
+    assert not unknown
+    assert args.gene_file == gene_file and args.gene_msp == ["msp_1", "msp_2"]
+    assert args.gene_annotation == ["kegg", "K00001", "K00002"]
+    args, unknown = subcommands["merge"].parse_known_args(base)
+    assert not unknown and args.gene_file is None and args.gene_msp is None
+    assert args.gene_annotation is None

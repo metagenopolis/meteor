@@ -575,6 +575,33 @@ def get_arguments() -> Namespace:  # pragma: no cover
         help="Merge only the samples of this file, in its order: one sample name per line\n"
         "(first column if tab-separated; empty lines and lines starting with # ignored).",
     )
+    gene_selection = merging_parser.add_argument_group(
+        "gene selection",
+        "Merge the gene tables (as -g) for these genes only. The options combine:\n"
+        "a gene is kept when it matches all of them. Example: -t genes --msp msp_0001",
+    )
+    gene_selection.add_argument(
+        "--genes",
+        dest="gene_file",
+        type=isfile,
+        help="File of the genes to keep: one gene_id or gene_name per line\n"
+        "(first column if tab-separated; empty lines and lines starting with # ignored).",
+    )
+    gene_selection.add_argument(
+        "--msp",
+        dest="gene_msp",
+        nargs="+",
+        metavar="MSP",
+        help="Keep the genes of these MSPs (pangenome of the species).",
+    )
+    gene_selection.add_argument(
+        "--annotation",
+        dest="gene_annotation",
+        nargs="+",
+        metavar="ANNOTATION",
+        help="Keep the genes of this catalogue annotation, or only those with the values\n"
+        "given after it. Examples: --annotation resfinderfg, --annotation kegg K00001 K00002",
+    )
     strain_parser = subparsers.add_parser(
         "strain", help="Identifies strains from metagenomic samples"
     )
@@ -1212,6 +1239,9 @@ def main() -> None:  # pragma: no cover
             args.output_gene_matrix,
             args.tables,
             args.sample_file,
+            gene_file=args.gene_file,
+            gene_msp=args.gene_msp,
+            gene_annotation=args.gene_annotation,
         )
         merging.execute()
     # Run the whole workflow with Nextflow
