@@ -23,11 +23,11 @@ packages = [
 meteor = "meteor.meteor:main"
 
 [tool.poetry.dependencies]
-python = ">=3.11,<3.14"
+python = ">=3.11,<3.15"
 pandas = ">=2.1.2"
 pysam = ">=0.24.1"
 packaging = ">=24.2"
-pyarrow = ">=18.0.0"
+pyarrow = ">=26.0.0"
 ete4 = ">=4.4.0"
 biom-format = ">=2.1.15"
 cogent3 = ">=2026.11.5"
@@ -39,10 +39,12 @@ pytest-datadir = "^1.5.0"
 pytest-cov = "^4.1.0"
 pysam = ">=0.24.1"
 pandas = ">=2.1.2"
-pyarrow = ">=18.0.0"
+pyarrow = ">=26.0.0"
 biom-format = ">=2.1.15"
 cogent3 = ">=2026.11.5"
 ete4 = ">=4.4.0"
+# transitive test dependency of the packages above; 1.15.3 has no prebuilt wheels for Python 3.14
+scipy = ">=1.16.1"
 # TreeShrink is not on PyPI: reference of the meteor tree --treeshrink tests
 treeshrink = { git = "https://github.com/uym2/TreeShrink.git", tag = "v1.4.0" }
 
