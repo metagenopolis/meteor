@@ -16,6 +16,7 @@ RUN apt-get update && apt-get install -y \
     wget \
     curl \
     git \
+    default-jre-headless \
     && rm -rf /var/lib/apt/lists/* \
     && apt-get clean
 
@@ -25,6 +26,12 @@ RUN curl -fsSL https://github.com/freebayes/freebayes/releases/download/v${FREEB
     | gunzip > /usr/local/bin/freebayes \
     && chmod +x /usr/local/bin/freebayes \
     && freebayes --version
+
+# nextflow: single launcher script on a JVM (needed by `meteor workflow`)
+ARG NEXTFLOW_VERSION=26.10.8
+RUN wget -qO /usr/local/bin/nextflow "https://get.nextflow.io/v${NEXTFLOW_VERSION}" \
+    && chmod +x /usr/local/bin/nextflow \
+    && nextflow -version >/dev/null 2>&1
 
 # The release given by publish_meteor.yml, the latest one otherwise
 # (the system Python is the only one of the image)

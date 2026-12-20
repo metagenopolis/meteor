@@ -18,6 +18,11 @@ on:
         description: "meteor release tag to rebuild (e.g. 2.0.23)"
         required: true
         type: string
+      push_latest:
+        description: "also push the rebuilt image as :latest (only for the newest release)"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   docker:
@@ -43,3 +48,4 @@ jobs:
             METEOR_VERSION=${{ inputs.tag }}
           tags: |
             ${{ secrets.DOCKER_USER }}/meteor:${{ inputs.tag }}
+            ${{ inputs.push_latest && format('{0}/meteor:latest', secrets.DOCKER_USER) || '' }}
