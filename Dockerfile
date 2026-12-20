@@ -29,7 +29,7 @@ RUN curl -fsSL https://github.com/freebayes/freebayes/releases/download/v${FREEB
 
 # nextflow: single launcher script on a JVM (needed by `meteor workflow`)
 ARG NEXTFLOW_VERSION=26.10.8
-RUN wget -qO /usr/local/bin/nextflow "https://get.nextflow.io/v${NEXTFLOW_VERSION}" \
+RUN wget -qO /usr/local/bin/nextflow "https://github.com/nextflow-io/nextflow/releases/download/v${NEXTFLOW_VERSION}/nextflow" \
     && chmod +x /usr/local/bin/nextflow \
     && nextflow -version >/dev/null 2>&1
 
